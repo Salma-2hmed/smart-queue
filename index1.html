@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1565D8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Smart Queue">
+<title>Smart Queue</title>
+<style>
+  :root{
+    --blue:#1565D8;
+    --blue-dark:#0F4FA8;
+    --blue-mid:#4F9BF0;
+    --blue-soft:#E8F1FE;
+    --blue-softer:#F4F8FF;
+    --ink:#0F2338;
+    --muted:#5C7189;
+    --line:#DCE8F7;
+    --bg:#FFFFFF;
+    --green:#0E9F6E;
+    --green-soft:#E6F7F1;
+    --amber:#B8720A;
+    --amber-soft:#FDF3E2;
+    --red:#C63C3C;
+    --gray:#7B8CA0;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:#EDF3FB;color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-size:16px;line-height:1.45;
+  }
+  .phone{
+    max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);
+    display:flex;flex-direction:column;position:relative;
+  }
+  @media(min-width:520px){
+    html,body{height:100%}
+    body{overflow:hidden}
+    .phone{height:calc(100vh - 40px);min-height:0;margin:20px auto;border-radius:28px;
+      box-shadow:0 0 0 1px rgba(16,35,56,.07),0 20px 50px rgba(16,35,56,.10);overflow:hidden}
+    .phone main{overflow-y:auto;overscroll-behavior:contain}
+  }
+
+  /* ---------- app bar ---------- */
+  .appbar{
+    position:sticky;top:0;z-index:20;background:#fff;
+    border-bottom:1px solid var(--line);padding:12px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{
+    width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(160deg,var(--blue),var(--blue-mid));
+    display:grid;place-items:center;color:#fff;
+  }
+  .logo svg{width:21px;height:21px;display:block}
+  .appbar h1{font-size:17px;margin:0;letter-spacing:-.2px}
+  .appbar p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+  .tag{
+    font-family:inherit;font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--blue);
+    background:var(--blue-soft);border:1px solid #CFE2FB;border-radius:999px;
+    padding:4px 8px;flex:0 0 auto;line-height:1.3;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tag.tag-live{color:var(--green);background:var(--green-soft);border-color:#BFEBD9}
+
+  /* ---------- layout ---------- */
+  main{padding:16px 16px 20px;flex:1}
+  .screen{display:none}
+  .screen.active{display:block}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+  .section-head h2{font-size:19px;margin:0;letter-spacing:-.2px}
+  .pill{font-size:12px;color:var(--muted);background:var(--blue-softer);border:1px solid var(--line);
+    border-radius:999px;padding:4px 10px;white-space:nowrap}
+  h3{font-size:15px;margin:0}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .center{text-align:center}
+  .hero{margin:0 0 14px}
+  .eyebrow{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.9px;color:var(--blue);text-transform:uppercase}
+  .hero h2{font-size:22px;line-height:1.25;margin:0 0 6px;letter-spacing:-.4px}
+  .hero p{margin:0;font-size:14px;color:var(--muted)}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+
+  /* ---------- form ---------- */
+  .form label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;color:#1B3A5C}
+  .form label:not(:first-child){margin-top:14px}
+  .opt{font-weight:400;color:var(--muted)}
+  input[type=text]{
+    width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--blue-softer);
+    border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;outline:none;
+    transition:border-color .15s,background .15s;
+  }
+  input[type=text]::placeholder{color:#93A6BC}
+  input[type=text]:focus{border-color:var(--blue-mid);background:#fff;box-shadow:0 0 0 3px rgba(79,155,240,.18)}
+  input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px}
+  input.invalid{border-color:#C63C3C;background:#FDF3F3}
+  .row{display:flex;gap:8px}
+  .row input{flex:1;min-width:0}
+  .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+  .hint.warn{color:var(--amber)}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font:inherit;font-weight:600;border-radius:12px;border:1.5px solid transparent;
+    padding:12px 16px;cursor:pointer;background:#fff;color:var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn-lg{width:100%;padding:15px 16px;font-size:16px;margin-top:16px}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(21,101,216,.22)}
+  .btn-primary:active{background:var(--blue-dark)}
+  .btn-primary[disabled]{background:#B9CBE2;box-shadow:none;cursor:not-allowed}
+  .btn-ghost{background:var(--blue-soft);color:var(--blue-dark);border-color:#CFE2FB}
+  .btn-ghost:active{background:#D8E8FD}
+  .btn-quiet{background:#fff;border-color:var(--line);color:#2B4A6B}
+  .btn-danger{background:#fff;border-color:#F6D5D5;color:var(--red)}
+  .btn-danger:active{background:#FDECEC}
+  .link-btn{font:inherit;font-size:13px;font-weight:600;color:var(--blue);background:none;border:0;padding:4px;cursor:pointer}
+  .link-btn[disabled]{color:#A9B8C9;cursor:not-allowed}
+
+  /* ---------- check-in result ---------- */
+  .result{background:var(--blue-soft);border-color:#CFE2FB;display:flex;align-items:center;gap:14px}
+  .result .rn{font-size:30px;font-weight:800;line-height:1;color:var(--blue);letter-spacing:-1px}
+  .result .rt{font-size:14px;font-weight:600;margin:0}
+  .result .rs{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+
+  /* ---------- ticket ---------- */
+  .ticket{
+    border:1.5px solid #C9DEF8;border-radius:18px;overflow:hidden;background:#fff;
+    box-shadow:0 10px 24px rgba(21,101,216,.10);margin:0 0 14px;
+  }
+  .ticket-head{
+    background:linear-gradient(160deg,#1E6FE0,#4F9BF0);color:#fff;
+    padding:18px 18px 20px;text-align:center;
+  }
+  .ticket-kicker{font-size:10.5px;font-weight:700;letter-spacing:1.6px;opacity:.9}
+  .ticket-num{font-size:64px;font-weight:800;line-height:1;letter-spacing:-3px;margin:6px 0 6px}
+  .ticket-who{font-size:14px;font-weight:600;opacity:.96}
+  .ticket-who .dot{opacity:.6;margin:0 4px}
+  .ticket-cut{display:flex;align-items:center;gap:8px;padding:0 14px;background:#fff}
+  .ticket-cut .dash{flex:1;border-top:2px dashed #C9DEF8;margin:14px 0}
+  .ticket-foot{display:flex;padding:4px 8px 14px;text-align:center}
+  .tf{flex:1;padding:0 6px;border-left:1px solid #EDF3FB}
+  .tf:first-child{border-left:0}
+  .tf > span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+  .tf b{font-size:20px;font-weight:800;letter-spacing:-.4px}
+  .tf b small{font-size:12px;font-weight:600;color:var(--muted);margin-left:2px}
+
+  .chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 11px;letter-spacing:.2px}
+  .st-waiting{background:var(--blue-soft);color:var(--blue-dark)}
+  .st-called{background:var(--green-soft);color:var(--green)}
+  .st-completed{background:#EDF3FB;color:#3F5A78}
+  .st-skipped{background:#F3F1EE;color:#8A7355}
+  .st-noshow{background:#F6EDE4;color:#96613A}
+  .st-cancelled{background:#FDECEC;color:var(--red)}
+
+  /* ---------- banner ---------- */
+  .banner{
+    display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:13px 14px;
+    margin:0 0 14px;font-size:14px;border:1.5px solid;
+  }
+  .banner strong{display:block;font-size:14px;margin-bottom:1px}
+  .banner.called{background:var(--green-soft);border-color:#BFEBD9;color:#0A6B4B}
+  .banner.soon{background:var(--amber-soft);border-color:#F3DEB8;color:#8A5A05}
+  .banner.skip{background:#F6EDE4;border-color:#E7D6C4;color:#8A5A2B}
+  .banner.cancel{background:#FDECEC;border-color:#F6D5D5;color:#932F2F}
+  .banner svg{width:18px;height:18px;flex:0 0 auto;margin-top:2px}
+
+  /* ---------- notifications ---------- */
+  .notif-list{list-style:none;margin:0;padding:0}
+  .notif-list li{display:flex;gap:10px;padding:11px 0;border-top:1px solid #EEF4FB;font-size:13.5px}
+  .notif-list li:first-child{border-top:0;padding-top:4px}
+  .notif-ico{width:26px;height:26px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;
+    background:var(--blue-soft);color:var(--blue)}
+  .notif-ico svg{width:15px;height:15px}
+  .notif-ico.k-called{background:var(--green-soft);color:var(--green)}
+  .notif-ico.k-soon{background:var(--amber-soft);color:var(--amber)}
+  .notif-t{font-weight:600;color:var(--ink);margin:0}
+  .notif-m{color:var(--muted);font-size:12px;margin:1px 0 0}
+
+  /* ---------- doctor ---------- */
+  .called-card{border-color:#BFEBD9;background:#F7FDFA}
+  .called-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .called-num{width:50px;height:50px;border-radius:14px;background:var(--green-soft);color:var(--green);
+    display:grid;place-items:center;font-size:20px;font-weight:800;flex:0 0 auto;letter-spacing:-.5px}
+  .called-name{font-size:15px;font-weight:700;margin:0}
+  .called-meta{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+  .btn-row{display:flex;gap:8px}
+  .btn-row .btn{flex:1}
+
+  .avg-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .avg-card p{margin:2px 0 0}
+  .stepper{display:flex;align-items:center;gap:2px;background:var(--blue-softer);border:1.5px solid var(--line);border-radius:12px;padding:3px}
+  .step-btn{width:36px;height:36px;border:0;background:#fff;border-radius:9px;font-size:20px;font-weight:700;
+    color:var(--blue);cursor:pointer;line-height:1;box-shadow:0 1px 2px rgba(16,35,56,.08)}
+  .step-btn:active{background:var(--blue-soft)}
+  .stepper output{min-width:52px;text-align:center;font-weight:700;font-size:14px;color:var(--ink)}
+
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 8px}
+  .qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .qrow{display:grid;grid-template-columns:44px 1fr;gap:2px 10px;align-items:center;
+    border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff}
+  .qrow.pri{border-color:#F3DEB8;background:#FFFCF5}
+  .qnum{grid-row:1;width:44px;height:44px;border-radius:12px;background:var(--blue-soft);color:var(--blue-dark);
+    display:grid;place-items:center;font-weight:800;font-size:15px}
+  .qrow.pri .qnum{background:var(--amber-soft);color:var(--amber)}
+  .qinfo{min-width:0}
+  .qname{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qmeta{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qacts{grid-column:1/-1;display:flex;align-items:flex-start;gap:6px;margin-top:8px}
+  .mini{flex:1;font:inherit;font-size:12px;font-weight:600;padding:9px 4px;border-radius:10px;
+    border:1px solid var(--line);background:#fff;color:#2B4A6B;cursor:pointer;white-space:nowrap}
+  .mini:active{background:var(--blue-soft)}
+  .mini.urgent{border-color:#F3DEB8;color:var(--amber);background:#FFFCF5}
+  .mini.done{border-color:#BFEBD9;color:var(--green);background:#F7FDFA}
+  .mini[disabled]{color:#A9B8C9;border-color:#E6EEF8;background:#F7FAFE;cursor:not-allowed}
+  .mini.cancel{border-color:#F6D5D5;color:var(--red);background:#FFF8F8}
+  /* four buttons on one row (Emergency / Skip / Complete / Cancel) */
+  .qacts-4 .mini{font-size:11px;padding-left:2px;padding-right:2px}
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:20px 14px;text-align:center;
+    color:var(--muted);font-size:13.5px;background:var(--blue-softer)}
+
+  .compact .qrow{padding:9px 12px;grid-template-columns:38px 1fr}
+  .compact .qnum{width:38px;height:38px;font-size:13px;border-radius:10px;background:#EDF3FB;color:#3F5A78}
+
+  /* ---------- stats ---------- */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+  .stat{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--blue-softer)}
+  .stat:first-child{grid-column:1/-1;background:linear-gradient(160deg,#1E6FE0,#4F9BF0);border-color:transparent;color:#fff}
+  .stat-num{display:block;font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-1px}
+  .stat:first-child .stat-num{font-size:44px}
+  .stat-lbl{display:block;font-size:12.5px;margin-top:4px;color:var(--muted)}
+  .stat:first-child .stat-lbl{color:rgba(255,255,255,.9)}
+  .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #EEF4FB;font-size:14px}
+  .kv:first-child{border-top:0;padding-top:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:700}
+
+  /* ---------- tab bar ---------- */
+  .tabbar{
+    position:sticky;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);
+    gap:2px;background:#fff;border-top:1px solid var(--line);
+    box-shadow:0 -6px 16px rgba(16,35,56,.05);
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tab{
+    font:inherit;background:none;border:0;cursor:pointer;color:var(--muted);
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;border-radius:12px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tab svg{width:22px;height:22px;display:block}
+  .tab span{font-size:10.5px;font-weight:600;letter-spacing:.1px}
+  .tab[aria-selected=true]{color:var(--blue);background:var(--blue-soft)}
+  .tab .badge{position:absolute;transform:translate(14px,-6px);background:var(--blue);color:#fff;
+    font-size:9px;font-weight:700;border-radius:999px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:86px;transform:translate(-50%,14px);
+    background:#122C47;color:#fff;font-size:13.5px;line-height:1.35;font-weight:500;
+    padding:11px 15px;border-radius:12px;max-width:calc(100% - 40px);width:max-content;
+    box-shadow:0 10px 24px rgba(16,35,56,.25);opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;z-index:60;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- doctor view (?view=doctor or #doctor) ---------- */
+  body.doctor-mode .tabbar{grid-template-columns:repeat(2,1fr)}
+  body.doctor-mode .tab[data-go="home"],
+  body.doctor-mode .tab[data-go="queue"]{display:none}
+
+  /* ---------- phone alerts row ---------- */
+  .notif-enable{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:12px;padding-top:12px;border-top:1px solid #EEF4FB;font-size:13px;color:var(--muted);
+  }
+  .notif-enable .link-btn{flex:0 0 auto}
+  .notif-enable > span{min-width:0}
+
+  /* ---------- no-show countdown ---------- */
+  .countdown{
+    display:inline-block;font-size:11.5px;font-weight:700;color:var(--amber);
+    background:var(--amber-soft);border-radius:999px;padding:2px 8px;margin-top:4px;
+  }
+  .countdown.late{color:var(--red);background:#FDECEC}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <header class="appbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8h11l3 3v5h-2"/><path d="M4 8v8h2"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M11 5v6"/><path d="M8.5 5h5"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Smart Queue</h1>
+        <p id="appbarSub">Hospital queue management</p>
+      </div>
+    </div>
+    <button type="button" class="tag" id="modeTag" title="Cloud settings">DEMO</button>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= 1. HOME / PATIENT CHECK-IN ================= -->
+    <section class="screen active" id="screen-home" data-screen="home">
+      <div class="hero">
+        <p class="eyebrow">Welcome</p>
+        <h2>Check in and get your queue number</h2>
+        <p>Enter your details below, or tap your RFID card on the reception reader.</p>
+      </div>
+
+      <form class="card form" id="checkinForm" autocomplete="off" novalidate>
+        <label for="pName">Patient name</label>
+        <input id="pName" type="text" placeholder="e.g. Nour Hassan" autocomplete="off">
+
+        <label for="pId">Patient ID</label>
+        <input id="pId" type="text" placeholder="e.g. P-1042" autocomplete="off">
+
+        <label for="pRfid">RFID card UID <span class="opt">(for testing)</span></label>
+        <div class="row">
+          <input id="pRfid" type="text" class="mono" placeholder="e.g. A1B2C3D4" autocomplete="off">
+          <button type="button" class="btn btn-ghost" id="scanBtn">Scan</button>
+        </div>
+        <p class="hint" id="rfidHint">No reader needed for the demo. Type a UID or press Scan to simulate the RC522 card — a card already in the queue opens that patient&#39;s ticket.</p>
+
+        <button class="btn btn-primary btn-lg" type="submit" id="checkinBtn">Check In</button>
+      </form>
+
+      <div class="card result" id="checkinResult" hidden>
+        <div class="rn" id="resNum">07</div>
+        <div>
+          <p class="rt" id="resName">Nour Hassan</p>
+          <p class="rs" id="resMeta">3 patients ahead · about 24 min</p>
+        </div>
+      </div>
+
+      <p class="hint center" id="homeHint">Demo patients are already loaded. Open <b>Doctor</b> to run the queue, or <b>My Queue</b> to see a ticket.</p>
+    </section>
+
+    <!-- ================= 2. MY QUEUE ================= -->
+    <section class="screen" id="screen-queue" data-screen="queue">
+      <div class="section-head">
+        <h2>My Queue</h2>
+        <span class="pill" id="queuePill">—</span>
+      </div>
+      <div id="ticketWrap"></div>
+
+      <div class="card" id="notifCard">
+        <div class="card-head">
+          <h3>Notifications</h3>
+          <button type="button" class="link-btn" id="simNotifBtn">Simulate alert</button>
+        </div>
+        <ul class="notif-list" id="notifList"></ul>
+        <div class="notif-enable" id="notifEnable" hidden>
+          <span id="notifEnableText">Get a phone alert when your turn is close.</span>
+          <button type="button" class="link-btn" id="notifEnableBtn">Turn on</button>
+        </div>
+        <div class="notif-enable" id="arriveRow">
+          <span>Arrival alert when the wait drops under</span>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-arrive="-1" aria-label="Lower the arrival alert threshold">−</button>
+            <output id="arriveOut">10 min</output>
+            <button type="button" class="step-btn" data-arrive="1" aria-label="Raise the arrival alert threshold">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. DOCTOR DASHBOARD ================= -->
+    <section class="screen" id="screen-doctor" data-screen="doctor">
+      <div class="section-head">
+        <h2>Doctor Dashboard</h2>
+        <span class="pill" id="docPill">—</span>
+      </div>
+
+      <div class="card called-card" id="calledCard"></div>
+
+      <div class="card avg-card">
+        <div>
+          <h3>Average consultation</h3>
+          <p class="muted small">Used for every waiting-time estimate.</p>
+        </div>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-avg="-1" aria-label="Decrease average consultation">−</button>
+          <output id="avgOut">8 min</output>
+          <button type="button" class="step-btn" data-avg="1" aria-label="Increase average consultation">+</button>
+        </div>
+      </div>
+
+      <div class="card avg-card">
+        <div>
+          <h3>No-show window</h3>
+          <p class="muted small">A called patient who is not completed in time is skipped automatically.</p>
+        </div>
+        <div class="stepper">
+          <button type="button" class="step-btn" data-noshow="-1" aria-label="Shorten the no-show window">−</button>
+          <output id="noshowOut">5 min</output>
+          <button type="button" class="step-btn" data-noshow="1" aria-label="Lengthen the no-show window">+</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-lg" id="nextBtn" style="margin-top:0">Next Patient</button>
+
+      <div class="list-head">
+        <h3>Waiting list</h3>
+        <span class="muted small" id="waitCount">0 patients</span>
+      </div>
+      <ul class="qlist" id="waitList"></ul>
+
+      <div class="list-head">
+        <h3>Finished today</h3>
+      </div>
+      <ul class="qlist compact" id="doneList"></ul>
+    </section>
+
+    <!-- ================= 5. QUEUE STATISTICS ================= -->
+    <section class="screen" id="screen-stats" data-screen="stats">
+      <div class="section-head">
+        <h2>Queue Statistics</h2>
+        <span class="pill">Live</span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-num" id="statTotal">0</span>
+          <span class="stat-lbl">Total registered</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="statWaiting">0</span>
+          <span class="stat-lbl">Waiting</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" id="statDone">0</span>
+          <span class="stat-lbl">Completed</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kv"><span>Now serving</span><b id="statCalled">—</b></div>
+        <div class="kv"><span>Skipped</span><b id="statSkipped">0</b></div>
+        <div class="kv"><span>Skipped as no-show</span><b id="statNoshow">0</b></div>
+        <div class="kv"><span>Cancelled</span><b id="statCancelled">0</b></div>
+        <div class="kv"><span>Average consultation</span><b id="statAvg">8 min</b></div>
+        <div class="kv"><span>Longest wait right now</span><b id="statLongest">0 min</b></div>
+      </div>
+
+      <div class="card" id="cloudCard">
+        <div class="card-head">
+          <h3>Cloud sync</h3>
+          <span class="pill" id="cloudState">Off</span>
+        </div>
+        <form class="form" id="cloudForm" autocomplete="off" novalidate>
+          <label for="apiUrl">Apps Script Web App URL</label>
+          <input id="apiUrl" type="text" class="mono" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+          <p class="hint">Paste the <b>/exec</b> URL from Deploy → Manage deployments. With it, this app and the ESP32 share one queue in your Google Sheet. Empty = offline demo data.</p>
+          <div class="btn-row" style="margin-top:14px">
+            <button type="submit" class="btn btn-primary" id="cloudSaveBtn">Connect</button>
+            <button type="button" class="btn btn-quiet" id="cloudOffBtn">Go offline</button>
+          </div>
+        </form>
+      </div>
+
+      <button type="button" class="btn btn-quiet btn-lg" id="resetBtn">Reset demo data</button>
+      <p class="hint center" id="storeHint">Prototype data is stored on this device only.</p>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-go="home" aria-selected="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>
+      <span>Check In</span>
+    </button>
+    <button class="tab" role="tab" data-go="queue" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v4a2 2 0 0 0 0 4v2H4v-2a2 2 0 0 0 0-4V7Z"/><path d="M12 8.5v1.5"/><path d="M12 13v1.5"/></svg>
+      <span>My Queue</span>
+    </button>
+    <button class="tab" role="tab" data-go="doctor" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a4 4 0 0 0 8 0V3"/><path d="M12 10v3"/><path d="M6 21v-4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/><path d="M9.5 16.5h5"/></svg>
+      <span>Doctor</span>
+    </button>
+    <button class="tab" role="tab" data-go="stats" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      <span>Stats</span>
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  'use strict';
+
+  /* ==========================================================================
+     SMART QUEUE — hospital / clinic queue prototype
+     Single file, no build step, no network, no external assets.
+
+     Structure
+       1. DATA LAYER      Store.load / Store.save  (the only persistence code)
+       2. QUEUE LOGIC     pure functions over `state`
+       3. RENDERING       reads `state`, writes DOM
+       4. EVENTS          UI events -> queue logic -> commit() -> render()
+     ========================================================================== */
+
+  /* ------------------------------------------------------------------ 1) DATA
+     Every read and write of persisted data goes through these two functions.
+     Nothing else in this file touches localStorage.
+
+     FIREBASE REALTIME DATABASE (drop-in replacement, no other code changes):
+       load:  db.ref('smartQueue').once('value').then(function(snap){
+                state = snap.val() || seedState(); render();
+              });
+       save:  db.ref('smartQueue').set(state);
+     Wrap both in async helpers and the UI keeps working unchanged.
+     ---------------------------------------------------------------------- */
+  var STORE_KEY = 'smartqueue.v1';
+
+  var Store = {
+    load: function(){
+      try{
+        var raw = localStorage.getItem(STORE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      }catch(e){ return null; }
+    },
+    save: function(s){
+      try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }catch(e){ /* private mode */ }
+    }
+  };
+
+  /* ------------------------------------------------------------------ 0) CLOUD
+     Optional Google Sheets backend. When a Web App URL is saved here, the app
+     reads and writes the sheet through it, and the ESP32 uses the same URL, so
+     the phone and the board share one queue. With no URL saved, everything
+     below keeps working from localStorage, exactly as before.
+     ---------------------------------------------------------------------- */
+  var API_KEY = 'smartqueue.api';
+  var MINE_KEY = 'smartqueue.mine';
+
+  var Cloud = {
+    url: function(){
+      try { return String(localStorage.getItem(API_KEY) || '').trim(); } catch(e){ return ''; }
+    },
+    on: function(){ return Cloud.url() !== ''; },
+    set: function(u){
+      try {
+        if(u) localStorage.setItem(API_KEY, String(u).trim());
+        else localStorage.removeItem(API_KEY);
+      } catch(e){}
+    },
+    mine: function(){
+      try { return localStorage.getItem(MINE_KEY) || null; } catch(e){ return null; }
+    },
+    setMine: function(id){
+      try {
+        if(id) localStorage.setItem(MINE_KEY, String(id));
+        else localStorage.removeItem(MINE_KEY);
+      } catch(e){}
+    }
+  };
+
+  function emptyState(){
+    return { patients: [], nextNumber: 1, avgMinutes: 8, noShowMinutes: 5, activePatientId: null,
+             lastCheckinId: null, fired: {}, notifications: [] };
+  }
+
+  /* One call to the Web App: POST with a JSON body, retried as a plain GET if
+     the browser refuses the POST. */
+  function cloudCall(action, params, cb){
+    var url = Cloud.url();
+    if(!url){ cb('no_url', null); return; }
+
+    var payload = { action: action };
+    for(var k in (params || {})){
+      if(params[k] !== undefined && params[k] !== null) payload[k] = params[k];
+    }
+    /* One id per call, so a retried call never runs the action twice. */
+    payload.req = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+    var qs = '';
+    for(var q in payload){
+      qs += (qs ? '&' : '') + encodeURIComponent(q) + '=' + encodeURIComponent(payload[q]);
+    }
+    var getUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + qs;
+
+    function parse(res){
+      return res.text().then(function(t){
+        var d = null;
+        try { d = JSON.parse(t); } catch(e){ throw new Error('bad_reply'); }
+        if(!d || d.ok !== true) throw new Error((d && d.error) || 'api_error');
+        return d;
+      });
+    }
+
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      cache: 'no-store'
+    }).then(parse).then(function(d){ cb(null, d); }).catch(function(){
+      fetch(getUrl, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+        .then(parse)
+        .then(function(d){ cb(null, d); })
+        .catch(function(err){ cb((err && err.message) || 'network_error', null); });
+    });
+  }
+
+  /* Server row -> the shape the rest of this file already renders. */
+  function applySnapshot(d){
+    if(!d || !d.patients) return;
+    state.patients = d.patients.map(function(r){
+      return {
+        id: String(r.id),
+        name: r.name || '',
+        patientId: r.patient_id || '',
+        rfid: r.uid || '',
+        number: r.queue_no || 0,
+        status: r.status || 'waiting',
+        priority: !!r.priority,
+        priorityAt: r.priority ? (r.created_at || 0) : 0,
+        createdAt: r.created_at || 0,
+        calledAt: r.called_at || 0,
+        completedAt: r.completed_at || 0,
+        ahead: (typeof r.ahead === 'number') ? r.ahead : 0,
+        eta: (typeof r.eta_min === 'number') ? r.eta_min : 0,
+        noShow: !!r.no_show
+      };
+    });
+    if(typeof d.avg_minutes === 'number') state.avgMinutes = d.avg_minutes;
+    if(typeof d.no_show_minutes === 'number') state.noShowMinutes = d.no_show_minutes;
+    if(typeof d.next_number === 'number') state.nextNumber = d.next_number;
+    state.serverTime = d.server_time || Date.now();
+    /* the sheet's clock is the one that decides a no-show, so measure against it */
+    state.clockSkew = (d.server_time || Date.now()) - Date.now();
+    state.cloudOk = true;
+    state.cloudError = '';
+  }
+
+  /* Alerts for the cloud mode come from the sheet, not from a local log.
+     Locally simulated alerts are kept and shown with them. */
+  function cloudNotes(){
+    var act = activePatient();
+    var keep = (state.notifications || []).filter(function(n){ return n.local; });
+    var out = [];
+    if(act){
+      var ahead = aheadOf(act);
+      if(act.status === 'called'){
+        out.push({ id: 'srv-called', patient: act.id, kind: 'called',
+          text: 'Doctor is calling number ' + pad(act.number) + ', ' + act.name + '. Please go to Room 2.',
+          at: act.calledAt || Date.now() });
+      }else if(act.status === 'waiting' && ahead <= 1){
+        out.push({ id: 'srv-soon', patient: act.id, kind: 'soon',
+          text: ahead === 0 ? 'You are next in line. Please stay near the door.'
+                            : 'Your turn is approaching, 1 patient ahead of you.',
+          at: act.createdAt || Date.now() });
+      }
+      if(act.priority){
+        out.push({ id: 'srv-pri', patient: act.id, kind: 'priority',
+          text: 'Emergency priority: number ' + pad(act.number) + ' moved to the front of the queue.',
+          at: act.createdAt || Date.now() });
+      }
+    }
+    state.notifications = out.concat(keep);
+  }
+
+  var pollTimer = null;
+  var lastSnapshot = '';
+
+  function cloudPoll(){
+    if(!Cloud.on()) return;
+    cloudCall('state', {}, function(err, d){
+      if(err){
+        state.cloudOk = false;
+        state.cloudError = err;
+        updateCloudUi();
+        return;
+      }
+      var sig = JSON.stringify(d.patients) + '|' + d.avg_minutes;
+      applySnapshot(d);
+      cloudNotes();
+      visitAlerts();
+      updateCloudUi();
+      if(sig !== lastSnapshot){ lastSnapshot = sig; render(); }
+    });
+  }
+
+  function startCloud(){
+    if(pollTimer) return;
+    pollTimer = setInterval(cloudPoll, 3000);
+  }
+
+  function stopCloud(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function updateCloudUi(){
+    var tag = document.getElementById('modeTag');
+    var pill = document.getElementById('cloudState');
+    var hint = document.getElementById('storeHint');
+    var home = document.getElementById('homeHint');
+    var input = document.getElementById('apiUrl');
+    if(!tag || !pill) return;
+
+    if(Cloud.on()){
+      tag.textContent = 'CLOUD';
+      tag.classList.add('tag-live');
+      if(input && !input.value) input.value = Cloud.url();
+      if(state.cloudOk === false){
+        pill.textContent = 'Error';
+        hint.textContent = 'Cloud mode: ' + (state.cloudError || 'no answer') + '. Check the URL and the deployment access.';
+      }else if(state.cloudOk === true){
+        pill.textContent = 'Connected';
+        hint.textContent = 'Cloud mode: the queue lives in your Google Sheet. Every device using this URL sees the same queue.';
+      }else{
+        pill.textContent = 'Connecting';
+        hint.textContent = 'Cloud mode: connecting to your Google Sheet.';
+      }
+      if(home) home.innerHTML = 'The queue is shared with your Google Sheet. Tap a card on the reader, or use <b>Scan</b> below to check in from the phone.';
+    }else{
+      tag.textContent = 'DEMO';
+      tag.classList.remove('tag-live');
+      pill.textContent = 'Off';
+      hint.textContent = 'Prototype data is stored on this device only.';
+      if(home) home.innerHTML = 'Demo patients are already loaded. Open <b>Doctor</b> to run the queue, or <b>My Queue</b> to see a ticket.';
+    }
+  }
+
+  /* ------------------------------------------------------------------ 0b) PUSH
+     Real notifications on the patient's phone, driven by the queue this app
+     already polls (every 3 s), so a doctor pressing Next on another device
+     reaches the patient here. Two alerts per visit:
+       - exactly one patient ahead -> get ready
+       - status becomes called     -> it is your turn
+     Each fires once: the guard lives in state.fired, which is saved, so a
+     reload does not repeat it. A new visit has a new patient id, and check-in
+     clears the guards through resetVisit(). With no Notification API, or
+     permission refused, the same alert goes to the in-app list and a toast,
+     so the demo still shows something.
+     ---------------------------------------------------------------------- */
+  var ASKED_KEY = 'smartqueue.notifAsked';
+
+  var Push = {
+    supported: function(){
+      try { return typeof window.Notification === 'function'; } catch(e){ return false; }
+    },
+    permission: function(){
+      if(!Push.supported()) return 'unsupported';
+      try { return Notification.permission || 'default'; } catch(e){ return 'unsupported'; }
+    },
+    granted: function(){ return Push.permission() === 'granted'; },
+
+    /* Ask once per device, and only when the browser says nobody has decided
+       yet. After a refusal this does nothing, so it never nags. */
+    ask: function(){
+      if(!Push.supported()) return;
+      try { if(Notification.permission !== 'default') return; } catch(e){ return; }
+      try {
+        var r = Notification.requestPermission(function(){ updateNotifUi(); });
+        if(r && typeof r.then === 'function') r.then(function(){ updateNotifUi(); }, function(){});
+      } catch(e){}
+    },
+
+    /* Check-in asks at most once on a device, ever. */
+    askOnce: function(){
+      try { if(localStorage.getItem(ASKED_KEY) === '1') return; } catch(e){}
+      Push.markAsked();
+      Push.ask();
+    },
+
+    /* The one-tap prompt on the ticket is still worth showing. */
+    askable: function(){
+      return Push.supported() && Push.permission() === 'default';
+    },
+    markAsked: function(){ try { localStorage.setItem(ASKED_KEY, '1'); } catch(e){} },
+
+    show: function(title, body, tag){
+      if(!Push.granted()) return false;
+      var opts = {
+        body: body,
+        tag: tag || 'smartqueue',
+        renotify: true,
+        requireInteraction: true,
+        silent: false,
+        dir: 'ltr'
+      };
+      try { new Notification(title, opts); return true; }
+      catch(e){
+        /* Some browsers only allow it through the service worker path. */
+        try {
+          if(navigator.serviceWorker && navigator.serviceWorker.ready){
+            navigator.serviceWorker.ready.then(function(reg){
+              if(reg && reg.showNotification) reg.showNotification(title, opts);
+            });
+            return true;
+          }
+        } catch(e2){}
+        return false;
+      }
+    }
+  };
+
+  /* One alert: phone notification when allowed, in-app + toast otherwise. */
+  function alertPatient(p, kind, title, text){
+    var shown = Push.show(title, text, 'sq-' + p.id + '-' + kind);
+    if(!shown){
+      note(p, kind, text);
+      /* cloud mode rebuilds the list from the sheet, so keep this one */
+      if(Cloud.on() && state.notifications[0]) state.notifications[0].local = true;
+      toast(text);
+    }
+  }
+
+  /* The once-only guards live in their own key, so they survive a reload in
+     cloud mode too (the sheet is the queue there, nothing else is saved). */
+  var GUARD_KEY = 'smartqueue.alerted';
+  function guards(){
+    try { return JSON.parse(localStorage.getItem(GUARD_KEY) || '{}') || {}; } catch(e){ return {}; }
+  }
+  function guardSet(key){
+    var g = guards();
+    g[key] = 1;
+    var ks = Object.keys(g);
+    for(var i = 0; i < ks.length - 200; i++) delete g[ks[i]];
+    try { localStorage.setItem(GUARD_KEY, JSON.stringify(g)); } catch(e){}
+  }
+  function guardHas(key){ return !!guards()[key]; }
+
+  /* --- arrival alert threshold: minutes of estimated wait --- */
+  var ARRIVE_KEY = 'smartqueue.arriveMin';
+  var ARRIVE_DEFAULT = 10;
+  function arriveMinutes(){
+    try{
+      var n = parseInt(localStorage.getItem(ARRIVE_KEY), 10);
+      if(!isNaN(n)) return Math.min(30, Math.max(1, n));
+    }catch(e){}
+    return ARRIVE_DEFAULT;
+  }
+  function setArriveMinutes(n){
+    n = Math.min(30, Math.max(1, n));
+    try{ localStorage.setItem(ARRIVE_KEY, String(n)); }catch(e){}
+    return n;
+  }
+  function noShowMinutes(){ return state.noShowMinutes || 5; }
+
+  /* Runs on every poll and after every local change. Guards make it fire once.
+     Three alerts per visit, in this order:
+       called  -> it is your turn
+       eta <= arrival threshold -> head to the clinic now (covers "get ready")
+       exactly one ahead -> get ready */
+  function visitAlerts(){
+    var p = state.activePatientId ? byId(state.activePatientId) : null;
+    if(!p || !isActive(p)) return;
+
+    if(p.status === 'called'){
+      var k2 = p.id + ':yourTurn';
+      if(!guardHas(k2)){
+        guardSet(k2);
+        alertPatient(p, 'called', 'It is your turn',
+          'Number ' + pad(p.number) + ', ' + p.name + '. Please go to Room 2 now.');
+      }
+      return;
+    }
+    if(p.status !== 'waiting') return;
+
+    /* Arrival alert: the estimated wait reached the threshold. Never fires
+       once they are called (handled above), once per visit (guard), and it
+       says more than "get ready", so it takes that alert's place. */
+    var th = arriveMinutes();
+    var eta = etaOf(p);
+    var k3 = p.id + ':arrive';
+    if(eta <= th){
+      if(!guardHas(k3)){
+        guardSet(k3);
+        guardSet(p.id + ':ahead1');
+        alertPatient(p, 'soon', 'Head to the clinic now',
+          eta > 0
+            ? 'About ' + eta + ' min left, number ' + pad(p.number) + '. Please head to the clinic now.'
+            : 'You are next, number ' + pad(p.number) + '. Please head to the clinic now.');
+      }
+      return;
+    }
+
+    if(aheadOf(p) === 1){
+      var k1 = p.id + ':ahead1';
+      if(!guardHas(k1)){
+        guardSet(k1);
+        alertPatient(p, 'soon', 'Get ready',
+          'One patient ahead of you, number ' + pad(p.number) + '. Please head to the clinic now.');
+      }
+    }
+  }
+
+  /* A new visit starts fresh: clear the once-only guards for this patient. */
+  function resetVisit(id){
+    var g = guards(), hit = false;
+    for(var k in g){ if(k.indexOf(id + ':') === 0){ delete g[k]; hit = true; } }
+    if(hit){ try { localStorage.setItem(GUARD_KEY, JSON.stringify(g)); } catch(e){} }
+    if(state && state.fired){ for(var k2 in state.fired){ if(k2.indexOf(id + ':') === 0) delete state.fired[k2]; } }
+  }
+
+  /* ------------------------------------------------------------ state shape */
+  var state = null;
+
+  function seedState(){
+    var rows = [
+      ['Mariam Adel',   'P-1031', '7A3F21C9', 'completed'],
+      ['Omar Khaled',   'P-1032', '3C9D84E1', 'completed'],
+      ['Hana Samir',    'P-1033', 'B21E55A7', 'called'],
+      ['Youssef Tarek', 'P-1034', '5D7B90F2', 'waiting'],
+      ['Dina Nabil',    'P-1035', 'E4C1A833', 'waiting'],
+      ['Karim Fouad',   'P-1036', '91B7DE40', 'waiting'],
+      ['Nour Hassan',   'P-1037', '6F2A18BC', 'waiting']
+    ];
+    var t = Date.now() - 55 * 60000;
+    var patients = rows.map(function(r, i){
+      var p = {
+        id: 'seed' + i,
+        name: r[0], patientId: r[1], rfid: r[2],
+        number: i + 1, status: r[3],
+        priority: false, priorityAt: 0,
+        createdAt: t + i * 6000,
+        /* 30 s ago, so the demo opens with a healthy no-show countdown
+           instead of a patient who is already past the window */
+        calledAt: r[3] === 'called' ? Date.now() - 30 * 1000 : 0,
+        completedAt: r[3] === 'completed' ? Date.now() - (30 - i) * 60000 : 0
+      };
+      return p;
+    });
+    var called = patients.filter(function(p){ return p.status === 'called'; })[0];
+    return {
+      patients: patients,
+      nextNumber: patients.length + 1,
+      avgMinutes: 8,
+      noShowMinutes: 5,
+      activePatientId: called ? called.id : null,
+      lastCheckinId: null,
+      fired: {},
+      notifications: called ? [{
+        id: 'n0', patient: called.id, kind: 'called',
+        text: 'Doctor is calling number ' + pad(called.number) + ' — ' + called.name + '. Please go to Room 2.',
+        at: called.calledAt
+      }] : []
+    };
+  }
+
+  function bootstrap(){
+    if(Cloud.on()){
+      /* Cloud mode starts empty and fills from the sheet. */
+      state = emptyState();
+      var mine = Cloud.mine();
+      if(mine) state.activePatientId = mine;
+      return;
+    }
+    var saved = Store.load();
+    state = (saved && saved.patients && saved.patients.length) ? saved : seedState();
+    if(!state.fired) state.fired = {};
+    if(!state.notifications) state.notifications = [];
+    if(!state.avgMinutes) state.avgMinutes = 8;
+    if(!state.noShowMinutes) state.noShowMinutes = 5;
+  }
+
+  function commit(){
+    autoNotifications();
+    visitAlerts();
+    Store.save(state);
+    render();
+  }
+
+  /* ------------------------------------------------------------ 2) QUEUE LOGIC
+     Statuses: waiting | called | completed | skipped
+     ------------------------------------------------------------------------ */
+  function pad(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
+  function byId(id){
+    for(var i = 0; i < state.patients.length; i++){ if(state.patients[i].id === id) return state.patients[i]; }
+    return null;
+  }
+  function isActive(p){ return p.status === 'waiting' || p.status === 'called'; }
+
+  /* Queue order: emergency patients first (in the order they were pushed),
+     then everyone else by queue number. */
+  function orderedWaiting(){
+    return state.patients.filter(function(p){ return p.status === 'waiting'; }).sort(function(a, b){
+      if(!!b.priority !== !!a.priority) return (b.priority ? 1 : 0) - (a.priority ? 1 : 0);
+      if(a.priority && b.priority) return (a.priorityAt || 0) - (b.priorityAt || 0);
+      return a.number - b.number;
+    });
+  }
+  function aheadOf(p){
+    if(p.status !== 'waiting') return 0;
+    if(typeof p.ahead === 'number') return p.ahead;   /* computed by the sheet */
+    var list = orderedWaiting();
+    for(var i = 0; i < list.length; i++){ if(list[i].id === p.id) return i; }
+    return 0;
+  }
+  function etaOf(p){
+    if(p.status !== 'waiting') return 0;
+    if(typeof p.eta === 'number') return p.eta;       /* computed by the sheet */
+    return aheadOf(p) * state.avgMinutes;
+  }
+  function calledPatient(){
+    for(var i = 0; i < state.patients.length; i++){
+      if(state.patients[i].status === 'called') return state.patients[i];
+    }
+    return null;
+  }
+
+  /* The patient this device is showing a ticket for. A skipped or cancelled
+     visit stays pinned so the patient sees what happened to their booking. */
+  function activePatient(){
+    var pinned = state.activePatientId ? byId(state.activePatientId) : null;
+    if(pinned && (isActive(pinned) || pinned.status === 'skipped' || pinned.status === 'cancelled')) return pinned;
+    var called = calledPatient();
+    if(called) return called;
+    var waiting = orderedWaiting();
+    if(waiting.length) return waiting[waiting.length - 1]; /* newest waiting */
+    return null;
+  }
+
+  /* --- mutations --- */
+  function checkIn(data){
+    var p = {
+      id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: data.name,
+      patientId: data.patientId,
+      rfid: data.rfid || '',
+      number: state.nextNumber++,
+      status: 'waiting',
+      priority: false,
+      priorityAt: 0,
+      createdAt: Date.now(),
+      calledAt: 0,
+      completedAt: 0
+    };
+    state.patients.push(p);
+    state.activePatientId = p.id;
+    state.lastCheckinId = p.id;
+    return p;
+  }
+
+  function callNext(){
+    var list = orderedWaiting();
+    if(!list.length) return null;
+    var current = calledPatient();
+    if(current){ current.status = 'completed'; current.completedAt = Date.now(); }
+    var next = list[0];
+    next.status = 'called';
+    next.calledAt = Date.now();
+    note(next, 'called', 'Doctor is calling number ' + pad(next.number) + ' — ' + next.name + '. Please go to Room 2.');
+    return next;
+  }
+
+  function setStatus(id, status){
+    var p = byId(id);
+    if(!p) return;
+    p.status = status;
+    if(status === 'completed') p.completedAt = Date.now();
+    if(status === 'called'){ p.calledAt = Date.now(); note(p, 'called', 'Doctor is calling number ' + pad(p.number) + '. Please go to Room 2.'); }
+    if(status === 'skipped'){ p.priority = false; }
+    if(status === 'completed' && state.activePatientId === p.id){ /* keep the ticket visible */ }
+  }
+
+  function makeEmergency(id){
+    var p = byId(id);
+    if(!p || p.status !== 'waiting' || p.priority) return false;
+    p.priority = true;
+    p.priorityAt = Date.now();
+    note(p, 'priority', 'Emergency priority: number ' + pad(p.number) + ' moved to the front of the queue.');
+    return true;
+  }
+
+  /* Cancel a visit: the ticket stays as a record, but the patient is no longer
+     waiting, so everyone behind them moves up one place. */
+  function cancelPatient(id){
+    var p = byId(id);
+    if(!p || !isActive(p)) return false;
+    p.status = 'cancelled';
+    p.completedAt = Date.now();
+    p.priority = false;
+    return true;
+  }
+
+  /* --- no-show countdown --------------------------------------------------
+     The server decides a no-show (Code.gs sweeps on every request). The doctor
+     screen just counts the same clock down, using the sheet's time so a phone
+     with a wrong clock still agrees with the server. In demo mode there is no
+     server, so the app does the skip itself. */
+  function mmss(sec){
+    sec = Math.max(0, Math.round(sec));
+    return Math.floor(sec / 60) + ':' + pad(sec % 60);
+  }
+  function remainingSec(p){
+    if(!p || p.status !== 'called') return 0;
+    var skew = state.clockSkew || 0;
+    return Math.max(0, Math.round(((p.calledAt || 0) + noShowMinutes() * 60000 - (Date.now() + skew)) / 1000));
+  }
+  function tickTimer(){
+    var el = document.getElementById('calledTimer');
+    if(!el) return;
+    var c = calledPatient();
+    if(!c) return;
+    var left = remainingSec(c);
+    el.textContent = 'Auto-skip in ' + mmss(left);
+    el.classList.toggle('late', left <= 60);
+    if(left <= 0 && !Cloud.on()){
+      setStatus(c.id, 'skipped');
+      c.noShow = true;
+      c.completedAt = Date.now();
+      commit();
+    }
+  }
+  setInterval(tickTimer, 1000);
+
+  /* --- in-app notifications (the demo's stand-in for push alerts) --- */
+  function note(p, kind, text){
+    state.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), patient: p.id, kind: kind, text: text, at: Date.now() });
+    if(state.notifications.length > 40) state.notifications.length = 40;
+  }
+  function autoNotifications(){
+    orderedWaiting().forEach(function(p, i){
+      if(i === 0){
+        var k = p.id + ':next';
+        if(!state.fired[k]){ state.fired[k] = 1; note(p, 'soon', 'You are next in line. Please stay near the door.'); }
+      }else if(i === 1){
+        var k2 = p.id + ':soon';
+        if(!state.fired[k2]){ state.fired[k2] = 1; note(p, 'soon', 'Your turn is approaching — 1 patient ahead of you.'); }
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------ ESP32 / RC522
+     INTEGRATION POINT.
+     The hardware reader posts the card UID here. In the real project replace
+     the body of this function with one of:
+
+       // polling the ESP32 gateway
+       setInterval(function(){
+         fetch('http://192.168.1.50/scan').then(function(r){ return r.json(); })
+           .then(function(d){ if(d.uid) handleRfid(d.uid); });
+       }, 1500);
+
+       // or a Firebase listener on the reader's node
+       db.ref('scans').limitToLast(1).on('child_added', function(s){ handleRfid(s.val().uid); });
+
+     Everything below already works with a UID string, so the rest of the app
+     needs no change when the hardware arrives.
+     ------------------------------------------------------------------------ */
+  function handleRfid(uid){
+    uid = String(uid || '').trim().toUpperCase();
+    if(!uid) return null;
+    var known = null;
+    for(var i = 0; i < state.patients.length; i++){
+      var p = state.patients[i];
+      if(p.rfid === uid && isActive(p)) known = p;
+    }
+    if(known){
+      state.activePatientId = known.id;
+      if(Cloud.on()) Cloud.setMine(known.id); else commit();
+      go('queue');
+      toast('Card ' + uid + ' belongs to ' + known.name + ' — number ' + pad(known.number) + '.');
+      return known;
+    }
+    document.getElementById('pRfid').value = uid;
+    toast('Card ' + uid + ' read. Add the patient name and ID to check in.');
+    return null;
+  }
+
+  /* ------------------------------------------------------------ 3) RENDERING */
+  var STATUS = {
+    waiting:   { label: 'Waiting',   cls: 'st-waiting' },
+    called:    { label: 'Called',    cls: 'st-called' },
+    completed: { label: 'Completed', cls: 'st-completed' },
+    skipped:   { label: 'Skipped',   cls: 'st-skipped' },
+    cancelled: { label: 'Cancelled', cls: 'st-cancelled' }
+  };
+  /* The chip for one patient: a skip the system made reads as a no-show. */
+  function chipFor(p){
+    if(p.status === 'skipped' && p.noShow) return { label: 'No-show', cls: 'st-noshow' };
+    return STATUS[p.status] || STATUS.waiting;
+  }
+  var ICON = {
+    called:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h11Z"/><path d="M9.5 20a2.5 2.5 0 0 0 5 0"/></svg>',
+    soon:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    priority: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 14.6 9l6 .9-4.3 4.2 1 6-5.3-2.8L6.7 20l1-6L3.4 9.9 9.4 9Z"/></svg>',
+    empty:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5"/><path d="M12 16h.01"/></svg>'
+  };
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clock(t){
+    if(!t) return '';
+    var d = new Date(t);
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if(h === 0) h = 12;
+    return h + ':' + pad(m) + ' ' + ap;
+  }
+
+  /* The one-tap prompt on the ticket. Shown only while it can still help:
+     a waiting patient, a browser that can notify, and no answer given yet. */
+  function updateNotifUi(){
+    var row = document.getElementById('notifEnable');
+    if(!row) return;
+    var act = activePatient();
+    row.hidden = !(act && act.status === 'waiting' && Push.askable());
+  }
+
+  function updateArriveUi(){
+    var out = document.getElementById('arriveOut');
+    if(out) out.textContent = arriveMinutes() + ' min';
+  }
+
+  function render(){
+    var act = activePatient();
+    renderResult(act);
+    renderTicket(act);
+    renderDoctor();
+    renderStats();
+    document.getElementById('appbarSub').textContent =
+      orderedWaiting().length + ' waiting · ' + state.avgMinutes + ' min average';
+    updateNotifUi();
+    updateArriveUi();
+  }
+
+  function renderResult(act){
+    var box = document.getElementById('checkinResult');
+    var p = state.lastCheckinId ? byId(state.lastCheckinId) : null;
+    if(!p || !isActive(p)){ box.hidden = true; return; }
+    box.hidden = false;
+    document.getElementById('resNum').textContent = pad(p.number);
+    document.getElementById('resName').textContent = p.name;
+    document.getElementById('resMeta').textContent =
+      aheadOf(p) + ' patients ahead · about ' + etaOf(p) + ' min';
+  }
+
+  function renderTicket(act){
+    var wrap = document.getElementById('ticketWrap');
+    var pill = document.getElementById('queuePill');
+
+    if(!act){
+      pill.textContent = 'No ticket';
+      wrap.innerHTML =
+        '<div class="empty" style="margin-bottom:14px">' +
+          '<div style="margin-bottom:6px">You have no active ticket.</div>' +
+          '<div class="small">Check in from the Check In tab to join the queue.</div>' +
+        '</div>';
+      renderNotifications(null);
+      return;
+    }
+
+    pill.textContent = 'Number ' + pad(act.number);
+
+    var st = chipFor(act);
+    var ahead = aheadOf(act);
+    var eta = etaOf(act);
+    var html = '';
+
+    if(act.status === 'called'){
+      html += '<div class="banner called">' + ICON.called +
+        '<div><strong>It&#39;s your turn</strong>Number ' + pad(act.number) + ', ' + esc(act.name) + ' — please go to Room 2.</div></div>';
+    }else if(act.status === 'skipped'){
+      html += '<div class="banner skip">' + ICON.empty +
+        '<div><strong>' + (act.noShow ? 'You were marked as not present' : 'Your visit was skipped') + '</strong>' +
+        (act.noShow
+          ? 'The doctor called number ' + pad(act.number) + ' and nobody came, so the queue moved on. Check in again and you get a new number.'
+          : 'Number ' + pad(act.number) + ' was skipped. Check in again to join the queue.') +
+        '</div></div>';
+    }else if(act.status === 'cancelled'){
+      html += '<div class="banner cancel">' + ICON.empty +
+        '<div><strong>Your booking is cancelled</strong>Number ' + pad(act.number) + ' has left the queue and your place went to the next patient.</div></div>';
+    }else if(act.status === 'waiting' && ahead <= 1){
+      html += '<div class="banner soon">' + ICON.soon +
+        '<div><strong>Your turn is approaching</strong>' +
+        (ahead === 0 ? 'You are next in line.' : '1 patient ahead of you.') + '</div></div>';
+    }
+
+    html +=
+      '<div class="ticket">' +
+        '<div class="ticket-head">' +
+          '<div class="ticket-kicker">QUEUE NUMBER</div>' +
+          '<div class="ticket-num">' + pad(act.number) + '</div>' +
+          '<div class="ticket-who">' + esc(act.name) + ' <span class="dot">·</span> ' + esc(act.patientId) + '</div>' +
+        '</div>' +
+        '<div class="ticket-cut"><span class="dash"></span></div>' +
+        '<div class="ticket-foot">' +
+          '<div class="tf"><span>Ahead</span><b>' + ahead + '</b></div>' +
+          '<div class="tf"><span>Est. wait</span><b>' + eta + '<small>min</small></b></div>' +
+          '<div class="tf"><span>Status</span><b><span class="chip ' + st.cls + '">' + st.label + '</span></b></div>' +
+        '</div>' +
+      '</div>';
+
+    html +=
+      '<div class="card" style="padding:12px 14px">' +
+        '<div class="kv" style="padding:6px 0"><span>Checked in</span><b>' + clock(act.createdAt) + '</b></div>' +
+        (act.rfid ? '<div class="kv" style="padding:6px 0"><span>RFID card</span><b class="mono" style="font-family:ui-monospace,Menlo,monospace;font-size:13px">' + esc(act.rfid) + '</b></div>' : '') +
+        (act.priority ? '<div class="kv" style="padding:6px 0"><span>Priority</span><b style="color:#B8720A">Emergency</b></div>' : '') +
+        '<div class="kv" style="padding:6px 0"><span>Average consultation</span><b>' + state.avgMinutes + ' min</b></div>' +
+      '</div>';
+
+    /* Cancel my booking: only while the visit is still live, and behind a
+       confirm step, because it gives the place away. */
+    if(isActive(act)){
+      html += '<button type="button" class="btn btn-danger btn-lg" style="margin-top:0" data-act="cancel" data-id="' + act.id + '">Cancel my booking</button>';
+    }
+
+    wrap.innerHTML = html;
+    renderNotifications(act);
+  }
+
+  function renderNotifications(act){
+    var list = document.getElementById('notifList');
+    var simBtn = document.getElementById('simNotifBtn');
+    var mine = act ? state.notifications.filter(function(n){ return n.patient === act.id; }) : [];
+    simBtn.disabled = !act || !isActive(act);
+
+    if(!mine.length){
+      list.innerHTML = '<li><div class="notif-ico">' + ICON.empty + '</div>' +
+        '<div><p class="notif-t">No alerts yet</p>' +
+        '<p class="notif-m">Alerts appear here when your turn is near and when the doctor calls you.</p></div></li>';
+      return;
+    }
+    list.innerHTML = mine.slice(0, 6).map(function(n){
+      var k = n.kind === 'called' ? 'called' : (n.kind === 'priority' ? 'priority' : 'soon');
+      return '<li><div class="notif-ico k-' + k + '">' + ICON[k] + '</div>' +
+        '<div><p class="notif-t">' + esc(n.text) + '</p>' +
+        '<p class="notif-m">' + clock(n.at) + '</p></div></li>';
+    }).join('');
+  }
+
+  function renderDoctor(){
+    var card = document.getElementById('calledCard');
+    var current = calledPatient();
+
+    if(current){
+      var left = remainingSec(current);
+      card.innerHTML =
+        '<div class="called-top">' +
+          '<div class="called-num">' + pad(current.number) + '</div>' +
+          '<div style="min-width:0">' +
+            '<p class="called-name">' + esc(current.name) + '</p>' +
+            '<p class="called-meta">' + esc(current.patientId) + ' · called at ' + clock(current.calledAt) + '</p>' +
+            '<span class="countdown' + (left <= 60 ? ' late' : '') + '" id="calledTimer">Auto-skip in ' + mmss(left) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button type="button" class="btn btn-primary" data-act="complete" data-id="' + current.id + '">Complete</button>' +
+          '<button type="button" class="btn btn-quiet" data-act="skip" data-id="' + current.id + '">Skip</button>' +
+          '<button type="button" class="btn btn-danger" data-act="cancel" data-id="' + current.id + '">Cancel</button>' +
+        '</div>';
+    }else{
+      card.innerHTML = '<div class="empty" style="border:0;padding:6px 0;background:none">' +
+        'No patient in the room. Press <b>Next Patient</b> to call the first in the queue.</div>';
+    }
+
+    document.getElementById('avgOut').textContent = state.avgMinutes + ' min';
+    document.getElementById('noshowOut').textContent = noShowMinutes() + ' min';
+    var waiting = orderedWaiting();
+    document.getElementById('nextBtn').disabled = waiting.length === 0;
+    document.getElementById('waitCount').textContent = waiting.length + (waiting.length === 1 ? ' patient' : ' patients');
+    document.getElementById('docPill').textContent = waiting.length + ' waiting';
+
+    var wl = document.getElementById('waitList');
+    if(!waiting.length){
+      wl.innerHTML = '<li class="empty">The waiting list is empty.</li>';
+    }else{
+      wl.innerHTML = waiting.map(function(p, i){
+        return '<li class="qrow' + (p.priority ? ' pri' : '') + '">' +
+          '<div class="qnum">' + pad(p.number) + '</div>' +
+          '<div class="qinfo">' +
+            '<div class="qname">' + esc(p.name) + (p.priority ? ' <span style="font-size:11px;color:#B8720A;font-weight:700">PRIORITY</span>' : '') + '</div>' +
+            '<div class="qmeta">' + esc(p.patientId) + ' · ' + aheadOf(p) + ' ahead · ~' + etaOf(p) + ' min' + (p.rfid ? ' · ' + esc(p.rfid) : '') + '</div>' +
+          '</div>' +
+          '<div class="qacts qacts-4">' +
+            '<button type="button" class="mini urgent" data-act="emergency" data-id="' + p.id + '"' + (p.priority ? ' disabled' : '') + '>Emergency</button>' +
+            '<button type="button" class="mini" data-act="skip" data-id="' + p.id + '">Skip</button>' +
+            '<button type="button" class="mini done" data-act="complete" data-id="' + p.id + '">Complete</button>' +
+            '<button type="button" class="mini cancel" data-act="cancel" data-id="' + p.id + '">Cancel</button>' +
+          '</div>' +
+        '</li>';
+      }).join('');
+    }
+
+    var done = state.patients.filter(function(p){ return p.status === 'completed' || p.status === 'skipped'; })
+      .sort(function(a, b){ return (b.completedAt || 0) - (a.completedAt || 0); }).slice(0, 8);
+    var dl = document.getElementById('doneList');
+    if(!done.length){
+      dl.innerHTML = '<li class="empty">Nobody has finished yet.</li>';
+    }else{
+      dl.innerHTML = done.map(function(p){
+        var st = chipFor(p);
+        return '<li class="qrow">' +
+          '<div class="qnum">' + pad(p.number) + '</div>' +
+          '<div class="qinfo"><div class="qname">' + esc(p.name) + '</div>' +
+          '<div class="qmeta">' + esc(p.patientId) + '</div></div>' +
+          '<div class="qacts"><span class="chip ' + st.cls + '">' + st.label + '</span></div>' +
+        '</li>';
+      }).join('');
+    }
+  }
+
+  function renderStats(){
+    var total = state.patients.length;
+    var waiting = state.patients.filter(function(p){ return p.status === 'waiting'; }).length;
+    var completed = state.patients.filter(function(p){ return p.status === 'completed'; }).length;
+    var skipped = state.patients.filter(function(p){ return p.status === 'skipped'; }).length;
+    var noShow = state.patients.filter(function(p){ return p.status === 'skipped' && p.noShow; }).length;
+    var cancelled = state.patients.filter(function(p){ return p.status === 'cancelled'; }).length;
+    var current = calledPatient();
+
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statWaiting').textContent = waiting;
+    document.getElementById('statDone').textContent = completed;
+    document.getElementById('statSkipped').textContent = skipped;
+    document.getElementById('statNoshow').textContent = noShow;
+    document.getElementById('statCancelled').textContent = cancelled;
+    document.getElementById('statCalled').textContent = current ? pad(current.number) + ' · ' + current.name : '—';
+    document.getElementById('statAvg').textContent = state.avgMinutes + ' min';
+    document.getElementById('statLongest').textContent =
+      waiting ? ((waiting - 1) * state.avgMinutes) + ' min' : '0 min';
+  }
+
+  /* ------------------------------------------------------------ 4) EVENTS */
+  function go(name){
+    var screens = document.querySelectorAll('.screen');
+    for(var i = 0; i < screens.length; i++){
+      screens[i].classList.toggle('active', screens[i].getAttribute('data-screen') === name);
+    }
+    var tabs = document.querySelectorAll('.tab');
+    for(var j = 0; j < tabs.length; j++){
+      tabs[j].setAttribute('aria-selected', String(tabs[j].getAttribute('data-go') === name));
+    }
+    window.scrollTo(0, 0);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 3200);
+  }
+
+  function markInvalid(el, bad){
+    el.classList.toggle('invalid', !!bad);
+  }
+
+  function onCheckIn(ev){
+    ev.preventDefault();
+    var nameEl = document.getElementById('pName');
+    var idEl = document.getElementById('pId');
+    var rfidEl = document.getElementById('pRfid');
+
+    var name = nameEl.value.trim();
+    var pid = idEl.value.trim();
+    var rfid = rfidEl.value.trim().toUpperCase();
+
+    markInvalid(nameEl, !name);
+    markInvalid(idEl, !pid);
+    markInvalid(rfidEl, Cloud.on() && !rfid);
+    if(!name || !pid){
+      toast('Please enter the patient name and patient ID.');
+      (!name ? nameEl : idEl).focus();
+      return;
+    }
+    if(Cloud.on() && !rfid){
+      toast('With cloud sync on, the card UID is required. Tap your card, or press Scan.');
+      rfidEl.focus();
+      return;
+    }
+
+    /* Check-in is the one moment we ask for phone alerts: the patient just
+       joined, the tap is a real gesture, and a refusal is never asked again. */
+    Push.askOnce();
+
+    /* cloud mode: the sheet is the queue */
+    if(Cloud.on()){
+      var cloudBtn = document.getElementById('checkinBtn');
+      cloudBtn.disabled = true;
+      cloudCall('checkin', { uid: rfid, name: name, patient_id: pid }, function(err, d){
+        cloudBtn.disabled = false;
+        if(err){
+          toast('Could not reach the sheet (' + err + '). Check the URL in Stats.');
+          return;
+        }
+        applySnapshot(d);
+        var cp = d.patient || null;
+        if(cp){
+          state.activePatientId = String(cp.id);
+          state.lastCheckinId = state.activePatientId;
+          Cloud.setMine(state.activePatientId);
+          resetVisit(state.activePatientId);
+        }
+        cloudNotes();
+        visitAlerts();
+        updateCloudUi();
+        render();
+        go('queue');
+        if(cp){
+          toast((d.reused ? 'Already in the queue, number ' : 'Checked in, number ') + pad(cp.queue_no) + '. ' + (cp.ahead || 0) + ' patients ahead.');
+        }
+        nameEl.value = '';
+        idEl.value = '';
+        rfidEl.value = '';
+        markInvalid(nameEl, false);
+        markInvalid(idEl, false);
+        markInvalid(rfidEl, false);
+      });
+      return;
+    }
+
+    /* one active ticket per card / patient ID */
+    var dup = null;
+    for(var i = 0; i < state.patients.length; i++){
+      var p = state.patients[i];
+      if(isActive(p) && ((rfid && p.rfid === rfid) || p.patientId.toUpperCase() === pid.toUpperCase())) dup = p;
+    }
+    if(dup){
+      state.activePatientId = dup.id;
+      commit();
+      go('queue');
+      toast('Already in the queue as number ' + pad(dup.number) + '.');
+      return;
+    }
+
+    var patient = checkIn({ name: name, patientId: pid, rfid: rfid });
+    resetVisit(patient.id);
+    commit();
+    go('queue');
+    toast('Checked in — number ' + pad(patient.number) + '. ' + aheadOf(patient) + ' patients ahead.');
+
+    nameEl.value = '';
+    idEl.value = '';
+    rfidEl.value = '';
+    markInvalid(nameEl, false);
+    markInvalid(idEl, false);
+  }
+
+  /* Simulated reader: first card in the pool belongs to a waiting demo patient. */
+  var SCAN_POOL = ['5D7B90F2', 'A7C4E912', '3B8F02DA', 'C1E47A6B'];
+  var scanIndex = 0;
+  function simulateScan(){
+    var uid = SCAN_POOL[scanIndex % SCAN_POOL.length];
+    scanIndex++;
+    handleRfid(uid);
+  }
+
+  function onListClick(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if(!btn) return;
+    var act = btn.getAttribute('data-act');
+    var id = btn.getAttribute('data-id');
+    var p = byId(id);
+    if(!p) return;
+
+    /* Cancelling gives the place away, so it always asks first. */
+    if(act === 'cancel'){
+      var who = p.name ? p.name + ', number ' + pad(p.number) : 'number ' + pad(p.number);
+      if(!window.confirm('Cancel ' + who + '? The place goes to the next patient.')) return;
+    }
+
+    /* cloud mode: every doctor action is a call to the sheet */
+    if(Cloud.on()){
+      if(act !== 'complete' && act !== 'skip' && act !== 'emergency' && act !== 'cancel') return;
+      var action = act;
+      cloudCall(action, { id: id }, function(err, d){
+        if(err){ toast('Could not reach the sheet (' + err + ').'); return; }
+        applySnapshot(d);
+        cloudNotes();
+        visitAlerts();
+        updateCloudUi();
+        render();
+        if(action === 'complete') toast('Number ' + pad(p.number) + ' completed.');
+        else if(action === 'skip') toast('Number ' + pad(p.number) + ' skipped.');
+        else if(action === 'cancel') toast('Number ' + pad(p.number) + ' cancelled. The queue moved up.');
+        else toast('Number ' + pad(p.number) + ' moved to the front.');
+      });
+      return;
+    }
+
+    if(act === 'complete'){ setStatus(id, 'completed'); toast('Number ' + pad(p.number) + ' completed.'); }
+    else if(act === 'skip'){ setStatus(id, 'skipped'); toast('Number ' + pad(p.number) + ' skipped.'); }
+    else if(act === 'cancel'){ if(cancelPatient(id)) toast('Number ' + pad(p.number) + ' cancelled. The queue moved up.'); }
+    else if(act === 'emergency'){
+      if(makeEmergency(id)){ toast('Number ' + pad(p.number) + ' moved to the front.'); }
+    }
+    commit();
+  }
+
+  function wire(){
+    document.getElementById('checkinForm').addEventListener('submit', onCheckIn);
+    document.getElementById('scanBtn').addEventListener('click', simulateScan);
+
+    document.getElementById('notifEnableBtn').addEventListener('click', function(){
+      Push.markAsked();
+      Push.ask();
+      setTimeout(function(){
+        updateNotifUi();
+        var p = Push.permission();
+        if(p === 'granted') toast('Phone alerts are on. You get one when your turn is close.');
+        else if(p === 'denied') toast('Phone alerts are blocked. Alerts will show in this app instead.');
+      }, 400);
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', function(){
+      var btn = this;
+      if(Cloud.on()){
+        btn.disabled = true;
+        cloudCall('next', {}, function(err, d){
+          btn.disabled = false;
+          if(err){ toast('Could not reach the sheet (' + err + ').'); return; }
+          applySnapshot(d);
+          cloudNotes();
+          visitAlerts();
+          updateCloudUi();
+          render();
+          if(d.called) toast('Now calling number ' + pad(d.called.queue_no) + ', ' + d.called.name + '.');
+          else toast('Nobody is waiting.');
+        });
+        return;
+      }
+      var next = callNext();
+      commit();
+      if(next) toast('Now calling number ' + pad(next.number) + ' — ' + next.name + '.');
+      else toast('Nobody is waiting.');
+    });
+
+    var stepBtns = document.querySelectorAll('[data-avg]');
+    for(var i = 0; i < stepBtns.length; i++){
+      stepBtns[i].addEventListener('click', function(){
+        var delta = parseInt(this.getAttribute('data-avg'), 10);
+        var wanted = Math.min(30, Math.max(2, (state.avgMinutes || 8) + delta));
+        if(Cloud.on()){
+          cloudCall('avg', { value: wanted }, function(err, d){
+            if(err){ toast('Could not reach the sheet (' + err + ').'); return; }
+            applySnapshot(d);
+            cloudNotes();
+            visitAlerts();
+            updateCloudUi();
+            render();
+          });
+          return;
+        }
+        state.avgMinutes = wanted;
+        commit();
+      });
+    }
+
+    /* No-show window: server setting in cloud mode, local in demo mode. */
+    var nsBtns = document.querySelectorAll('[data-noshow]');
+    for(var n1 = 0; n1 < nsBtns.length; n1++){
+      nsBtns[n1].addEventListener('click', function(){
+        var delta = parseInt(this.getAttribute('data-noshow'), 10);
+        var wanted = Math.min(30, Math.max(1, noShowMinutes() + delta));
+        if(Cloud.on()){
+          cloudCall('noshow', { value: wanted }, function(err, d){
+            if(err){ toast('Could not reach the sheet (' + err + ').'); return; }
+            applySnapshot(d);
+            cloudNotes();
+            visitAlerts();
+            updateCloudUi();
+            render();
+          });
+          return;
+        }
+        state.noShowMinutes = wanted;
+        commit();
+      });
+    }
+
+    /* Arrival alert threshold: this device's own setting. */
+    var arBtns = document.querySelectorAll('[data-arrive]');
+    for(var a1 = 0; a1 < arBtns.length; a1++){
+      arBtns[a1].addEventListener('click', function(){
+        var delta = parseInt(this.getAttribute('data-arrive'), 10);
+        setArriveMinutes(arriveMinutes() + delta);
+        updateArriveUi();
+        visitAlerts();
+        toast('Arrival alert when the wait is ' + arriveMinutes() + ' min or less.');
+      });
+    }
+
+    document.getElementById('simNotifBtn').addEventListener('click', function(){
+      var act = activePatient();
+      if(!act) return;
+      var a = aheadOf(act);
+      note(act, 'soon', a === 0
+        ? 'Reminder: your turn is next. Please stay near the door.'
+        : 'Reminder: your turn is coming up — ' + a + (a === 1 ? ' patient ahead.' : ' patients ahead.'));
+      if(Cloud.on()){
+        /* keep it on screen through the next poll */
+        state.notifications[0].local = true;
+        render();
+      }else{
+        commit();
+      }
+      toast('Notification simulated.');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function(){
+      if(Cloud.on()){
+        toast('Cloud mode: to empty the queue, delete the rows in the sheet and keep row 1.');
+        return;
+      }
+      if(!window.confirm('Reset the demo queue back to the sample patients?')) return;
+      state = seedState();
+      commit();
+      toast('Demo data reset.');
+    });
+
+    /* cloud settings */
+    document.getElementById('modeTag').addEventListener('click', function(){
+      go('stats');
+      var input = document.getElementById('apiUrl');
+      setTimeout(function(){ try { input.focus(); } catch(e){} }, 50);
+    });
+
+    document.getElementById('cloudForm').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var input = document.getElementById('apiUrl');
+      var url = input.value.trim();
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[^\/?#]+\/(exec|dev)/.test(url)){
+        markInvalid(input, true);
+        toast('Paste the full /exec URL from Deploy, Manage deployments.');
+        return;
+      }
+      markInvalid(input, false);
+      Cloud.set(url);
+      state = emptyState();
+      var mine = Cloud.mine();
+      if(mine) state.activePatientId = mine;
+      lastSnapshot = '';
+      updateCloudUi();
+      render();
+      toast('Connecting to the sheet…');
+      cloudPoll();
+      startCloud();
+    });
+
+    document.getElementById('cloudOffBtn').addEventListener('click', function(){
+      Cloud.set('');
+      stopCloud();
+      document.getElementById('apiUrl').value = '';
+      lastSnapshot = '';
+      bootstrap();
+      updateCloudUi();
+      render();
+      toast('Back to the offline demo data.');
+    });
+
+    var tabs = document.querySelectorAll('[data-go]');
+    for(var j = 0; j < tabs.length; j++){
+      tabs[j].addEventListener('click', function(){ go(this.getAttribute('data-go')); });
+    }
+
+    document.getElementById('main').addEventListener('click', onListClick);
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && document.activeElement && document.activeElement.id === 'pRfid'){
+        e.preventDefault(); simulateScan();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------ doctor view
+     Opening the page with ?view=doctor (or #doctor) lands straight on the
+     Doctor screen with the patient tabs hidden, so the doctor can keep it open
+     on their own phone. Any other URL behaves exactly as before. */
+  function wantsDoctorView(){
+    var search = '', hash = '';
+    try {
+      search = String(window.location.search || '').toLowerCase();
+      hash = String(window.location.hash || '').toLowerCase();
+    } catch(e){ return false; }
+    if(/(^|[?&])view=doctor($|[&#])/.test(search)) return true;
+    return hash.indexOf('doctor') >= 0;
+  }
+
+  function startDoctorView(){
+    document.body.classList.add('doctor-mode');
+    go('doctor');
+  }
+
+  /* ------------------------------------------------------------ boot */
+  bootstrap();
+  wire();
+  updateCloudUi();
+  render();
+  if(wantsDoctorView()) startDoctorView();
+  if(Cloud.on()){
+    cloudPoll();
+    startCloud();
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden){ stopCloud(); }
+      else if(Cloud.on()){ startCloud(); cloudPoll(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>
